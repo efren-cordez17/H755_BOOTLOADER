@@ -97,6 +97,9 @@ int ota_read_mem(uint8_t *buf, uint32_t len)
 	if (mem_cursor + len > ota_image_total_size)
 		return -1;
 
+	if (mem_cursor + len > RX_AREA_SIZE)   /* never read past the end of the 256 KB area */
+	    return -1;
+
 	uint8_t *flash_ptr = (uint8_t *)(mem_base + mem_cursor);   // F411: internal flash is memory-mapped
 	memcpy(buf, flash_ptr, len);                               // F411: was W25Q_FastRead(mem_base + mem_cursor, buf, len)
 
