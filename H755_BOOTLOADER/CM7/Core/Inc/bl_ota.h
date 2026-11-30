@@ -42,4 +42,11 @@ int bl_ota_run(bl_ota_ctx_t *ctx, ota_stream_t *stream);
 int bl_ota_check_slot(void);   /* 0 = complete image in the slot; -2 magic, -3 size, -7 CRC */
 void bl_flash_write_app_header(uint32_t magic, uint32_t size, uint32_t crc, uint32_t version);
 
+
+/* Dual-bank additions (bl_ota.c) */
+int      bl_image_verify(uint32_t area);
+int      bl_backup_app(void);
+void     bl_clear_ota_flag(void);
+uint32_t bl_erase_rx(void);
+
 #endif /* INC_BL_OTA_H_ */

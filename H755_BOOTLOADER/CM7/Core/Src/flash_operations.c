@@ -2,7 +2,7 @@
  * flash_operations.c
  *
  *  Created on: 03-Jan-2026
- *      Author: arunrawat
+ *      Author: jcorde
  */
 
 #include "main.h"
@@ -10,35 +10,66 @@
 #include "flash_layout.h"
 #include "string.h"
 
-static void flash_clear_errors(void)
+/* The memory map's sector size must match this chip (CMSIS stm32h755xx.h). */
+_Static_assert(FLASH_SECTOR_BYTES == FLASH_SECTOR_SIZE,
+               "flash_layout.h sector size does not match this chip (stm32h755xx.h)");
+
+
+static void flash_clear_errors(uint32_t bank)
 {
-    __HAL_FLASH_CLEAR_FLAG_BANK1(FLASH_FLAG_ALL_ERRORS_BANK1);
+    if (bank == FLASH_BANK_2)
+        __HAL_FLASH_CLEAR_FLAG_BANK2(FLASH_FLAG_ALL_ERRORS_BANK2);
+    else
+        __HAL_FLASH_CLEAR_FLAG_BANK1(FLASH_FLAG_ALL_ERRORS_BANK1);
 }
 
-static uint32_t flash_erase_sectors(uint32_t first, uint32_t count)
+
+/* bank  = FLASH_BANK_1 or FLASH_BANK_2
+ * first = sector number inside that bank (0-7) */
+static uint32_t flash_erase_sectors(uint32_t bank, uint32_t first, uint32_t count)
 {
     FLASH_EraseInitTypeDef erase;
-    uint32_t error = 0;
+    uint32_t error = 0;                        // stays 0 if the HAL fails before erasing
 
-    flash_clear_errors();
+    flash_clear_errors(bank);
     erase.TypeErase    = FLASH_TYPEERASE_SECTORS;
-    erase.Banks        = FLASH_BANK_1;
+    erase.Banks        = bank;
     erase.Sector       = first;
     erase.NbSectors    = count;
     erase.VoltageRange = FLASH_VOLTAGE_RANGE_3;
 
     HAL_FLASHEx_Erase(&erase, &error);
-    return error;                              // 0xFFFFFFFF = success
+    return error;                              // FLASH_ERASE_OK (0xFFFFFFFF) = success
 }
 
-uint32_t flash_erase_app(void)    { return flash_erase_sectors(APP_FIRST_SECTOR, APP_NB_SECTORS); }
-uint32_t flash_erase_ota(void)    { return flash_erase_sectors(OTA_FIRST_SECTOR, OTA_NB_SECTORS); }
-uint32_t flash_erase_header(void) { return flash_erase_sectors(APP_HEADER_SECTOR, 1); }
+/* erase operations */
+uint32_t flash_erase_header(void)
+{
+	return flash_erase_sectors(FLASH_BANK_1, APP_HEADER_SECTOR, 1);
+}
 
+uint32_t flash_erase_app(void)
+{
+	return flash_erase_sectors(FLASH_BANK_1, APP_FIRST_SECTOR, APP_SECTOR_COUNT);
+}
+
+uint32_t flash_erase_backup(void)
+{
+	return flash_erase_sectors(FLASH_BANK_2, BACKUP_FIRST_SECTOR, BACKUP_SECTOR_COUNT);
+}
+
+uint32_t flash_erase_rx(void)
+{
+	return flash_erase_sectors(FLASH_BANK_2, RX_FIRST_SECTOR, RX_SECTOR_COUNT);
+}
+
+
+/* Read first word of app header where OTA flag is */
 uint32_t flash_read_ota_flag(void)
 {
     return *(__IO uint32_t *)APP_HEADER_ADDR;
 }
+
 
 /* addr must be a multiple of 32. Writes exactly 32 bytes. */
 int flash_write_flashword(uint32_t addr, const uint8_t *data32)
@@ -49,6 +80,7 @@ int flash_write_flashword(uint32_t addr, const uint8_t *data32)
         return -1;
     return 0;
 }
+
 
 /* addr must be a multiple of 32. A final partial block is padded with 0xFF. */
 int flash_write_bytes(uint32_t addr, const uint8_t *buf, uint32_t len)

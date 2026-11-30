@@ -30,4 +30,10 @@ typedef struct
     uint32_t version;      // Firmware version
 } ota_image_hdr_t;
 
+/* Compile-time checks: the build stops if a header changes size. */
+_Static_assert(sizeof(ota_image_hdr_t) == IMG_HDR_SIZE,
+               "ota_image_hdr_t must be OTA_IMG_HDR_SIZE (16) bytes");
+_Static_assert(sizeof(app_header_t) == FLASH_WORD_BYTES,
+               "app_header_t must be one 32-byte flash word");
+
 #endif /* INC_APP_HEADER_H_ */

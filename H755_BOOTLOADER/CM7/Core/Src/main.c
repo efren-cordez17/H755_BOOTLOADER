@@ -26,6 +26,7 @@
 #include "string.h"
 #include "flash_layout.h"
 #include "app_header.h"
+#include "flash_operations.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -75,9 +76,16 @@ static void MX_USART3_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static uint32_t mem_base = OTA_START_ADDR;   // F411: internal OTA slot 0x0800C000 (was 0 in W25Q)
+static uint32_t mem_base = RX_START_ADDR;   // F411: internal OTA slot 0x0800C000 (was 0 in W25Q)
 static uint32_t mem_cursor = 0;
-static uint32_t ota_image_total_size = 16;   // expected OTA Header size
+static uint32_t ota_image_total_size = IMG_HDR_SIZE;   // expected OTA Header size
+
+void ota_mem_open(uint32_t base)
+{
+    mem_base = base;
+    mem_cursor = 0;
+    ota_image_total_size = IMG_HDR_SIZE;
+}
 
 void ota_mem_set_total_size(uint32_t size)
 {
@@ -105,6 +113,86 @@ static void bl_print(const char *msg)
     HAL_UART_Transmit(&huart3, (uint8_t *)"^^", 2, 50);
 }
 
+/* Copies the image stored at 'area' into bank 1 S2-S3 and rewrites the
+ * sector 1 header with flag 0. Returns bl_ota_run()'s code. */
+static int bl_install_from(uint32_t area)
+{
+    ota_stream_t stream =
+    {
+        .read = ota_read_mem,
+        .set_total_size = ota_mem_set_total_size
+    };
+    bl_ota_ctx_t ctx;
+
+    ota_mem_open(area);
+    return bl_ota_run(&ctx, &stream);
+}
+
+
+/* the read-back CRC check, and when the source was the receive area. */
+static void bl_install_and_check(uint32_t area)
+{
+    if (bl_install_from(area) == 0 && bootloader_is_app_valid() == 0)
+    {
+        bl_print("OTA Flashed Successfully\r\n");
+        if (area == RX_START_ADDR && bl_erase_rx() == FLASH_ERASE_OK)
+            bl_print("Receive area erased\r\n");
+    }
+    else
+    {
+        bl_print("Install failed\r\n");
+    }
+}
+
+
+/* Decides what to do before the jump (see the update-flow diagram). */
+static void bl_boot_decision(void)
+{
+    int app_ok = (bootloader_is_app_valid() == 0);
+
+    if (check_ota_request() == 0)                            /* ota_flag == 1 */
+    {
+        bl_print("OTA Requested...\r\n");
+
+        if (bl_image_verify(RX_START_ADDR) != 0)             /* step 2 */
+        {
+            bl_print("Received image invalid, keeping current app\r\n");
+            if (app_ok)
+                bl_clear_ota_flag();
+        }
+        else if (app_ok)                                     /* normal update */
+        {
+            bl_print("Backing up app...\r\n");
+            if (bl_backup_app() != 0)                        /* steps 3-4 */
+            {
+                bl_print("Backup failed, update cancelled\r\n");
+                bl_clear_ota_flag();
+            }
+            else
+            {
+                bl_print("Backup verified, installing...\r\n");
+                bl_install_and_check(RX_START_ADDR);         /* steps 5-6 */
+            }
+        }
+        else                                                 /* step 5 was cut short */
+        {
+            bl_print("App incomplete, resuming install...\r\n");
+            bl_install_and_check(RX_START_ADDR);
+        }
+    }
+    else if (!app_ok && bl_image_verify(RX_START_ADDR) == 0) /* cut during the header rewrite */
+    {
+        bl_print("App invalid, installing from receive area...\r\n");
+        bl_install_and_check(RX_START_ADDR);
+    }
+
+    if (bootloader_is_app_valid() != 0 && bl_image_verify(BACKUP_START_ADDR) == 0)
+    {
+        bl_print("App invalid, rolling back to backup...\r\n");
+        if (bl_install_from(BACKUP_START_ADDR) == 0)
+            bl_print("Rollback done\r\n");
+    }
+}
 /*
 static int ota_slot_has_image(void)
 {
@@ -181,91 +269,48 @@ Error_Handler();
   MX_UART8_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_Delay(100);
+    HAL_Delay(100);
     // W25Q_Reset();                                  // F411: remove
 
   /* H755 */
 
-  bl_print("Inside Bootloader!!\r\n");
+    bl_print("Inside Bootloader!!\r\n");
 
   //HAL_UART_Transmit(&huart8, (uint8_t *)"Inside Bootloader!!\r\n", 21, 100);
 
-  int ota_flag_set = (check_ota_request() == 0);
+    bl_boot_decision();   /* verify, back up, install, resume or roll back */
 
-
-
-  if (ota_flag_set ||
-         (bootloader_is_app_valid() != 0 && bl_ota_check_slot() == 0))
-    {
-	  bl_print(ota_flag_set ? "OTA Requested... Flashing..\r\n"
-	                        : "App invalid, slot valid: reinstalling..\r\n");
-    	//HAL_UART_Transmit(&huart8, (uint8_t *)"OTA Requested... Flashing..\r\n", 29, 100);
-
-        ota_stream_t stream =
-        {
-            .read = ota_read_mem,
-            .set_total_size = ota_mem_set_total_size
-        };
-
-        bl_ota_ctx_t ctx;
-
-        int ota_stat = bl_ota_run(&ctx, &stream);
-
-        if (ota_stat != 0)
-        {
-			bl_print("OTA Failed!! \r\n");
-			switch (ota_stat)                                    /* Fix B: name the cause */
-			{
-			case -2: bl_print("SLOT MAGIC ERROR!!\r\n"); break;
-			case -3: bl_print("SLOT SIZE ERROR!!\r\n");  break;
-			case -7: bl_print("SLOT CRC ERROR!! Application not erased\r\n"); break;
-			case -5: bl_print("FLASH WRITE ERROR!!\r\n"); break;
-			case -6: bl_print("COPY CHECK ERROR!!\r\n");  break;
-			default: bl_print("SLOT READ ERROR!!\r\n");   break;   /* -1, -4 */
-			}
-			while (1)
-			{
-			}
+	int err = bootloader_is_app_valid();
+	if (err != 0)
+	{
+		bl_print("Failed to Jump!! \r\n");
+		//HAL_UART_Transmit(&huart2, (uint8_t *)"Failed to Jump!! ", 17, 100);
+		switch (err){
+		case 1:
+			bl_print("MAGIC ERROR!!\r\n");
+			//HAL_UART_Transmit(&huart2, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
+			break;
+		case 2:
+			bl_print("RESET ERROR!!\r\n");
+			//HAL_UART_Transmit(&huart2, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
+			break;
+		case 3:
+			bl_print("SIZE ERROR!!\r\n");
+			//HAL_UART_Transmit(&huart2, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
+			break;
+		case 4:
+			bl_print("CRC ERROR!!\r\n");
+			//HAL_UART_Transmit(&huart2, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
+			break;
+		default:
+			bl_print("ERROR!!\r\n");
+			//HAL_UART_Transmit(&huart2, (uint8_t *)"ERROR!!\r\n", 9, 100);
+			break;
 		}
-        else
-        {
-        	//HAL_UART_Transmit(&huart8, (uint8_t *)"OTA Flashed Successfully, Jumping to app...\r\n", 45, 100);
-        	bl_print("OTA Flashed Successfully, Jumping to app...\r\n");
-            //HAL_UART_Transmit(&huart2, (uint8_t *)"OTA Flashed Successfully, Jumping to app...\r\n", 45, 100);
-        }
-    }
-
-    int err = bootloader_is_app_valid();
-    if (err != 0)
-    {
-    	bl_print("Failed to Jump!! \r\n");
-        //HAL_UART_Transmit(&huart2, (uint8_t *)"Failed to Jump!! ", 17, 100);
-        switch (err){
-        case 1:
-        	bl_print("MAGIC ERROR!!\r\n");
-            //HAL_UART_Transmit(&huart2, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
-            break;
-        case 2:
-            bl_print("RESET ERROR!!\r\n");
-        	//HAL_UART_Transmit(&huart2, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
-            break;
-        case 3:
-        	bl_print("SIZE ERROR!!\r\n");
-            //HAL_UART_Transmit(&huart2, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
-            break;
-        case 4:
-        	bl_print("CRC ERROR!!\r\n");
-            //HAL_UART_Transmit(&huart2, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
-            break;
-        default:
-        	bl_print("ERROR!!\r\n");
-            //HAL_UART_Transmit(&huart2, (uint8_t *)"ERROR!!\r\n", 9, 100);
-            break;
-        }
-        while (1)
-        {
-        }
-    }
+		while (1)
+		{
+		}
+	}
 
 
     JumpToApplication();

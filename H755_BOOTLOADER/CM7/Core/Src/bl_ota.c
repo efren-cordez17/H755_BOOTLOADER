@@ -55,7 +55,7 @@ int check_ota_request (void)
    0 = complete image; -2 bad magic; -3 bad size; -7 CRC does not match. */
 int bl_ota_check_slot(void)
 {
-    const ota_image_hdr_t *slot = (const ota_image_hdr_t *)OTA_START_ADDR;
+    const ota_image_hdr_t *slot = (const ota_image_hdr_t *)RX_START_ADDR;
 
     if (slot->magic != APP_MAGIC)
         return -2;
@@ -63,7 +63,7 @@ int bl_ota_check_slot(void)
     if (slot->image_size == 0 || slot->image_size > APP_MAX_SIZE)
         return -3;
 
-    if (crc32((const uint8_t *)(OTA_START_ADDR + sizeof(ota_image_hdr_t)),
+    if (crc32((const uint8_t *)(RX_START_ADDR + sizeof(ota_image_hdr_t)),
               slot->image_size) != slot->crc)
         return -7;
 
@@ -79,16 +79,18 @@ uint32_t bl_flash_erase_app (void)
 }
 
 
-
-void bl_ota_begin(bl_ota_ctx_t *ctx, uint32_t image_size, uint32_t expected_crc)
+int bl_ota_begin(bl_ota_ctx_t *ctx, uint32_t image_size, uint32_t expected_crc)
 {
-	bl_flash_erase_app();
-	ctx->write_addr     = APP_START_ADDR;
-	ctx->total_received = 0;
-	ctx->image_size     = image_size;
-	ctx->expected_crc   = expected_crc;
-	bl_crc_init(&ctx->running_crc);
+    if (bl_flash_erase_app() != FLASH_ERASE_OK)
+        return -1;                       /* app area not erased: writing would corrupt it */
+    ctx->write_addr     = APP_START_ADDR;
+    ctx->total_received = 0;
+    ctx->image_size     = image_size;
+    ctx->expected_crc   = expected_crc;
+    bl_crc_init(&ctx->running_crc);
+    return 0;
 }
+
 
 void bl_flash_write_app_header(uint32_t magic, uint32_t size, uint32_t crc, uint32_t version)
 {
@@ -185,8 +187,9 @@ int bl_ota_run(bl_ota_ctx_t *ctx, ota_stream_t *stream)
     if (stream->set_total_size)
         stream->set_total_size(total_size);
 
-    /* Start OTA */
-    bl_ota_begin(ctx, hdr.image_size, hdr.crc);
+    /* Start OTA: erase the application area */
+    if (bl_ota_begin(ctx, hdr.image_size, hdr.crc) != 0)
+        return -7;
 
     /* Receive firmware payload */
     uint32_t remaining = hdr.image_size;
@@ -210,4 +213,84 @@ int bl_ota_run(bl_ota_ctx_t *ctx, ota_stream_t *stream)
         return -6;
 
     return 0;
+}
+
+
+/* ---------------- Dual-bank additions ---------------- */
+
+/* Checks an image (16 B header + app) stored at 'area'.
+ * Returns 0 = valid, 1 = no magic (empty or not an image),
+ *         3 = size out of range, 4 = CRC mismatch.
+ * Same codes as bootloader_is_app_valid(). */
+int bl_image_verify(uint32_t area)
+{
+    const ota_image_hdr_t *hdr = (const ota_image_hdr_t *)area;
+
+    if (hdr->magic != APP_MAGIC)
+        return 1;
+    if (hdr->image_size == 0 || hdr->image_size > APP_MAX_SIZE)
+        return 3;
+    if (crc32((const uint8_t *)(area + IMG_HDR_SIZE), hdr->image_size) != hdr->crc)
+        return 4;
+    return 0;
+}
+
+/* Copies the running app into bank 2 S4-S5 as an image
+ * (16 B header + app), then verifies the copy.
+ * Call only when bootloader_is_app_valid() == 0. Returns 0 on success. */
+int bl_backup_app(void)
+{
+    const app_header_t *cur = (const app_header_t *)APP_HEADER_ADDR;
+    const uint8_t *app = (const uint8_t *)APP_START_ADDR;
+    ota_image_hdr_t hdr;
+    uint8_t buf[256];
+    uint32_t total, pos, n, i;
+    int err = 0;
+
+    hdr.magic      = APP_MAGIC;                 /* image header built from the sector 1 header */
+    hdr.image_size = cur->size;
+    hdr.crc        = cur->crc;
+    hdr.version    = cur->version;
+    total = IMG_HDR_SIZE + hdr.image_size;
+
+    HAL_FLASH_Unlock();
+    if (flash_erase_backup() != FLASH_ERASE_OK)
+        err = -1;
+
+    for (pos = 0; err == 0 && pos < total; pos += n)
+    {
+        n = (total - pos > sizeof(buf)) ? sizeof(buf) : (total - pos);
+        for (i = 0; i < n; i++)                 /* image byte pos+i: header first, then app */
+        {
+            uint32_t p = pos + i;
+            buf[i] = (p < IMG_HDR_SIZE) ? ((const uint8_t *)&hdr)[p]
+                                            : app[p - IMG_HDR_SIZE];
+        }
+        if (flash_write_bytes(BACKUP_START_ADDR + pos, buf, n) != 0)
+            err = -2;
+    }
+    HAL_FLASH_Lock();
+
+    if (err == 0 && bl_image_verify(BACKUP_START_ADDR) != 0)    /* step 4 */
+        err = -3;
+    return err;
+}
+
+/* Rewrites the sector 1 header with the same values and ota_flag = 0.
+ * Used when an update is refused, so the request is not retried forever. */
+void bl_clear_ota_flag(void)
+{
+    const app_header_t *cur = (const app_header_t *)APP_HEADER_ADDR;
+    uint32_t size = cur->size, crc = cur->crc, version = cur->version;  /* copied before sector 1 is erased */
+
+    bl_flash_write_app_header(APP_MAGIC, size, crc, version);
+}
+
+/* Erases bank 2 S6-S7 after the installed app passed its CRC check. */
+uint32_t bl_erase_rx(void)
+{
+    HAL_FLASH_Unlock();
+    uint32_t error = flash_erase_rx();
+    HAL_FLASH_Lock();
+    return error;
 }
