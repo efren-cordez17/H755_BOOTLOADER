@@ -21,12 +21,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "bl_jump.h"
-#include "bl_ota.h"
+#include "app_launcher.h"
+#include "board.h"
+#include "debug_log.h"
 #include "string.h"
-#include "flash_layout.h"
-#include "app_header.h"
-#include "flash_operations.h"
+
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,7 +56,6 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
-
 UART_HandleTypeDef huart8;
 UART_HandleTypeDef huart3;
 
@@ -166,7 +164,7 @@ static void bl_boot_decision(void)
         else if (app_ok)                                     /* normal update */
         {
             bl_print("Backing up app...\r\n");
-            if (bl_backup_app() != 0)                        /* steps 3-4 */
+            if (bl_backup_app() != 0)
             {
                 bl_print("Backup failed, update cancelled\r\n");
                 bl_clear_ota_flag();
@@ -174,10 +172,10 @@ static void bl_boot_decision(void)
             else
             {
                 bl_print("Backup verified, installing...\r\n");
-                bl_install_and_check(RX_START_ADDR);         /* steps 5-6 */
+                bl_install_and_check(RX_START_ADDR);
             }
         }
-        else                                                 /* step 5 was cut short */
+        else                                                 /* App install was cut short */
         {
             bl_print("App incomplete, resuming install...\r\n");
             bl_install_and_check(RX_START_ADDR);
@@ -272,51 +270,53 @@ Error_Handler();
   MX_UART8_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-    HAL_Delay(100);
-    // W25Q_Reset();                                  // F411: remove
+  Write_Log_Line("Bootloader started");
+  Launch_App();    /*Returns if nothing to run*/
 
-  /* H755 */
+//    HAL_Delay(100);
+//    // W25Q_Reset();                                  // F411: remove
+//
+//  /* H755 */
+//
+//    bl_print("Inside Bootloader!!\r\n");
+//
+//  //HAL_UART_Transmit(&huart8, (uint8_t *)"Inside Bootloader!!\r\n", 21, 100);
+//
+//    bl_boot_decision();   /* verify, back up, install, resume or roll back */
+//
+//	int err = bootloader_is_app_valid();
+//	if (err != 0)
+//	{
+//		bl_print("Failed to Jump!! \r\n");
+//		//HAL_UART_Transmit(&huart2, (uint8_t *)"Failed to Jump!! ", 17, 100);
+//		switch (err){
+//		case 1:
+//			bl_print("MAGIC ERROR!!\r\n");
+//			//HAL_UART_Transmit(&huart2, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
+//			break;
+//		case 2:
+//			bl_print("RESET ERROR!!\r\n");
+//			//HAL_UART_Transmit(&huart2, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
+//			break;
+//		case 3:
+//			bl_print("SIZE ERROR!!\r\n");
+//			//HAL_UART_Transmit(&huart2, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
+//			break;
+//		case 4:
+//			bl_print("CRC ERROR!!\r\n");
+//			//HAL_UART_Transmit(&huart2, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
+//			break;
+//		default:
+//			bl_print("ERROR!!\r\n");
+//			//HAL_UART_Transmit(&huart2, (uint8_t *)"ERROR!!\r\n", 9, 100);
+//			break;
+//		}
+//		while (1)
+//		{
+//		}
+//	}
+//    JumpToApplication();
 
-    bl_print("Inside Bootloader!!\r\n");
-
-  //HAL_UART_Transmit(&huart8, (uint8_t *)"Inside Bootloader!!\r\n", 21, 100);
-
-    bl_boot_decision();   /* verify, back up, install, resume or roll back */
-
-	int err = bootloader_is_app_valid();
-	if (err != 0)
-	{
-		bl_print("Failed to Jump!! \r\n");
-		//HAL_UART_Transmit(&huart2, (uint8_t *)"Failed to Jump!! ", 17, 100);
-		switch (err){
-		case 1:
-			bl_print("MAGIC ERROR!!\r\n");
-			//HAL_UART_Transmit(&huart2, (uint8_t *)"MAGIC ERROR!!\r\n", 15, 100);
-			break;
-		case 2:
-			bl_print("RESET ERROR!!\r\n");
-			//HAL_UART_Transmit(&huart2, (uint8_t *)"RESET ERROR!!\r\n", 15, 100);
-			break;
-		case 3:
-			bl_print("SIZE ERROR!!\r\n");
-			//HAL_UART_Transmit(&huart2, (uint8_t *)"SIZE ERROR!!\r\n", 14, 100);
-			break;
-		case 4:
-			bl_print("CRC ERROR!!\r\n");
-			//HAL_UART_Transmit(&huart2, (uint8_t *)"CRC ERROR!!\r\n", 13, 100);
-			break;
-		default:
-			bl_print("ERROR!!\r\n");
-			//HAL_UART_Transmit(&huart2, (uint8_t *)"ERROR!!\r\n", 9, 100);
-			break;
-		}
-		while (1)
-		{
-		}
-	}
-
-
-    JumpToApplication();
 
   /* USER CODE END 2 */
 
@@ -324,6 +324,10 @@ Error_Handler();
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+	  Toggle_Status_Led();
+	  HAL_Delay(BLINK_FAST_MS);
+
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
