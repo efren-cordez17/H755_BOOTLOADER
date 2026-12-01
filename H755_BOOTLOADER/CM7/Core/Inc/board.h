@@ -11,8 +11,8 @@
 
 #define STATUS_LED_PORT   GPIOC
 #define STATUS_LED_PIN    GPIO_PIN_13 //LED SMCU
-#define BLINK_FAST_MS     100U        //waiting nothing to run
-#define BLINK_SLOW_MS     500U		  //update failed
+#define BLINK_FAST_MS     50U        //waiting nothing to run
+#define BLINK_SLOW_MS     200U		  //update failed
 
 static inline void Toggle_Status_Led(void)
 {

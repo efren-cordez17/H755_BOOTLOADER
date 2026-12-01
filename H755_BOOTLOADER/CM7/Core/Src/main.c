@@ -36,6 +36,7 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
+
 /* DUAL_CORE_BOOT_SYNC_SEQUENCE: Define for dual core boot synchronization    */
 /*                             demonstration code based on hardware semaphore */
 /* This define is present in both CM7/CM4 projects                            */
@@ -68,6 +69,7 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_UART8_Init(void);
 static void MX_USART3_UART_Init(void);
+
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -234,7 +236,6 @@ int main(void)
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
-
   /* USER CODE BEGIN Init */
 
   /* USER CODE END Init */
@@ -269,9 +270,13 @@ Error_Handler();
   MX_GPIO_Init();
   MX_UART8_Init();
   MX_USART3_UART_Init();
+
   /* USER CODE BEGIN 2 */
   Write_Log_Line("Bootloader started");
   Launch_App();    /*Returns if nothing to run*/
+
+
+
 
 //    HAL_Delay(100);
 //    // W25Q_Reset();                                  // F411: remove
