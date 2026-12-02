@@ -76,132 +76,7 @@ static void MX_USART3_UART_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static uint32_t mem_base = RX_START_ADDR;   // F411: internal OTA slot 0x0800C000 (was 0 in W25Q)
-static uint32_t mem_cursor = 0;
-static uint32_t ota_image_total_size = IMG_HDR_SIZE;   // expected OTA Header size
 
-void ota_mem_open(uint32_t base)
-{
-    mem_base = base;
-    mem_cursor = 0;
-    ota_image_total_size = IMG_HDR_SIZE;
-}
-
-void ota_mem_set_total_size(uint32_t size)
-{
-	ota_image_total_size = size;
-}
-
-int ota_read_mem(uint8_t *buf, uint32_t len)
-{
-	if (mem_cursor + len > ota_image_total_size)
-		return -1;
-
-	if (mem_cursor + len > RX_AREA_SIZE)   /* never read past the end of the 256 KB area */
-	    return -1;
-
-	uint8_t *flash_ptr = (uint8_t *)(mem_base + mem_cursor);   // F411: internal flash is memory-mapped
-	memcpy(buf, flash_ptr, len);                               // F411: was W25Q_FastRead(mem_base + mem_cursor, buf, len)
-
-	mem_cursor += len;
-	return 0;
-}
-
-static void bl_print(const char *msg)
-{
-    uint16_t len = (uint16_t)strlen(msg);
-
-    HAL_UART_Transmit(&huart8, (uint8_t *)msg, len, 200);
-    HAL_UART_Transmit(&huart3, (uint8_t *)msg, len, 200);
-    HAL_UART_Transmit(&huart3, (uint8_t *)"^^", 2, 50);
-}
-
-/* Copies the image stored at 'area' into bank 1 S2-S3 and rewrites the
- * sector 1 header with flag 0. Returns bl_ota_run()'s code. */
-static int bl_install_from(uint32_t area)
-{
-    ota_stream_t stream =
-    {
-        .read = ota_read_mem,
-        .set_total_size = ota_mem_set_total_size
-    };
-    bl_ota_ctx_t ctx;
-
-    ota_mem_open(area);
-    return bl_ota_run(&ctx, &stream);
-}
-
-
-/* the read-back CRC check, and when the source was the receive area. */
-static void bl_install_and_check(uint32_t area)
-{
-    if (bl_install_from(area) == 0 && bootloader_is_app_valid() == 0)
-    {
-        bl_print("OTA Flashed Successfully\r\n");
-        if (area == RX_START_ADDR && bl_erase_rx() == FLASH_ERASE_OK)
-            bl_print("Receive area erased\r\n");
-    }
-    else
-    {
-        bl_print("Install failed\r\n");
-    }
-}
-
-
-/* Decides what to do before the jump (see the update-flow diagram). */
-static void bl_boot_decision(void)
-{
-    int app_ok = (bootloader_is_app_valid() == 0);
-
-    if (check_ota_request() == 0)                            /* ota_flag == 1 */
-    {
-        bl_print("OTA Requested...\r\n");
-
-        if (bl_image_verify(RX_START_ADDR) != 0)             /* step 2 */
-        {
-            bl_print("Received image invalid, keeping current app\r\n");
-            if (app_ok)
-                bl_clear_ota_flag();
-        }
-        else if (app_ok)                                     /* normal update */
-        {
-            bl_print("Backing up app...\r\n");
-            if (bl_backup_app() != 0)
-            {
-                bl_print("Backup failed, update cancelled\r\n");
-                bl_clear_ota_flag();
-            }
-            else
-            {
-                bl_print("Backup verified, installing...\r\n");
-                bl_install_and_check(RX_START_ADDR);
-            }
-        }
-        else                                                 /* App install was cut short */
-        {
-            bl_print("App incomplete, resuming install...\r\n");
-            bl_install_and_check(RX_START_ADDR);
-        }
-    }
-    else if (!app_ok && bl_image_verify(RX_START_ADDR) == 0) /* cut during the header rewrite */
-    {
-        bl_print("App invalid, installing from receive area...\r\n");
-        bl_install_and_check(RX_START_ADDR);
-    }
-
-    if (bootloader_is_app_valid() != 0 && bl_image_verify(BACKUP_START_ADDR) == 0)
-    {
-        bl_print("App invalid, rolling back to backup...\r\n");
-        if (bl_install_from(BACKUP_START_ADDR) == 0)
-            bl_print("Rollback done\r\n");
-    }
-}
-/*
-static int ota_slot_has_image(void)
-{
-    return ((const ota_image_hdr_t *)OTA_START_ADDR)->magic == APP_MAGIC;
-}
-*/
 
 /* USER CODE END 0 */
 
@@ -272,9 +147,12 @@ Error_Handler();
   MX_USART3_UART_Init();
 
   /* USER CODE BEGIN 2 */
+  HAL_Delay(100);
   Write_Log_Line("Bootloader started");
-  Launch_App();    /*Returns if nothing to run*/
-
+  app_status_t status = Validate_App();
+  if(status == APP_VALID)
+	  Launch_App();
+  Write_Log_Line(Get_App_Status_Text(status)); /* Reached only when launch is refused */
 
 
 
@@ -329,13 +207,12 @@ Error_Handler();
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  Toggle_Status_Led();
-	  HAL_Delay(BLINK_FAST_MS);
-
-
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+
+	  Toggle_Status_Led();
+	  HAL_Delay(BLINK_FAST_MS);
   }
   /* USER CODE END 3 */
 }

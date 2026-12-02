@@ -70,7 +70,7 @@ int bootloader_is_app_valid(void)
     const app_header_t *app_hdr = (const app_header_t *)HDR_ADDR;
 
     /* 1. Magic */
-    if (app_hdr->magic != APP_MAGIC)
+    if (app_hdr->magic != APP_MAGIC_NUMBER)
         return 1;
 
     /* 2. Reset handler sanity */

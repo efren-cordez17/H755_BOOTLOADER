@@ -57,7 +57,7 @@ int bl_ota_check_slot(void)
 {
     const ota_image_hdr_t *slot = (const ota_image_hdr_t *)RX_START_ADDR;
 
-    if (slot->magic != APP_MAGIC)
+    if (slot->magic != APP_MAGIC_NUMBER)
         return -2;
 
     if (slot->image_size == 0 || slot->image_size > APP_MAX_SIZE)
@@ -97,7 +97,7 @@ void bl_flash_write_app_header(uint32_t magic, uint32_t size, uint32_t crc, uint
 	app_header_t hdr;
 
 	hdr.ota_flag = 0;  // clear OTA FLAG
-	hdr.magic   = APP_MAGIC;
+	hdr.magic   = APP_MAGIC_NUMBER;
 	hdr.size    = size;
 	hdr.crc     = crc;
 	hdr.version = version;
@@ -168,7 +168,7 @@ int bl_ota_run(bl_ota_ctx_t *ctx, ota_stream_t *stream)
         return -1;
 
     /* Validate header */
-    if (hdr.magic != APP_MAGIC)
+    if (hdr.magic != APP_MAGIC_NUMBER)
         return -2;
 
     if (hdr.image_size == 0 || hdr.image_size > APP_MAX_SIZE)
@@ -226,7 +226,7 @@ int bl_image_verify(uint32_t area)
 {
     const ota_image_hdr_t *hdr = (const ota_image_hdr_t *)area;
 
-    if (hdr->magic != APP_MAGIC)
+    if (hdr->magic != APP_MAGIC_NUMBER)
         return 1;
     if (hdr->image_size == 0 || hdr->image_size > APP_MAX_SIZE)
         return 3;
@@ -247,7 +247,7 @@ int bl_backup_app(void)
     uint32_t total, pos, n, i;
     int err = 0;
 
-    hdr.magic      = APP_MAGIC;                 /* image header built from the sector 1 header */
+    hdr.magic      = APP_MAGIC_NUMBER;                 /* image header built from the sector 1 header */
     hdr.image_size = cur->size;
     hdr.crc        = cur->crc;
     hdr.version    = cur->version;
@@ -283,7 +283,7 @@ void bl_clear_ota_flag(void)
     const app_header_t *cur = (const app_header_t *)APP_HEADER_ADDR;
     uint32_t size = cur->size, crc = cur->crc, version = cur->version;  /* copied before sector 1 is erased */
 
-    bl_flash_write_app_header(APP_MAGIC, size, crc, version);
+    bl_flash_write_app_header(APP_MAGIC_NUMBER, size, crc, version);
 }
 
 /* Erases bank 2 S6-S7 after the installed app passed its CRC check. */
