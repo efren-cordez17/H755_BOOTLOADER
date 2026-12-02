@@ -8,7 +8,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "main.h"
-#include "usart.h"
 #include "flash_layout.h"
 #include "app_launcher.h"
 
@@ -66,7 +65,7 @@ static void Silence_Interrupts(void)
 	SysTick->CTRL = 0;			//Sets PRIMASK
 	SysTick->LOAD = 0;
 	SysTick->VAL  = 0;
-	SCB->ISCR = SCB_ICSR_PENDSTCLR_Msk;
+	SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk;
 
 	//Switch off and clear interrupt lines
 	for (uint32_t i = 0U; i < NVIC_REGISTER_COUNT; i++)

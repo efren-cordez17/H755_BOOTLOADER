@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include "app_header.h"
 #include "app_validation.h"
+#include "crc32.h"
 
 static bool Is_Inside_App_Region(uint32_t address)
 {

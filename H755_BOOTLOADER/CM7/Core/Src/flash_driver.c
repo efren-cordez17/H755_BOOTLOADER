@@ -61,7 +61,7 @@ flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes)
     if (size_bytes == 0U || Get_Bank(address) != Get_Bank(last_address))
     	return FLASH_STATUS_ERASE_FAILED;      /* Only erases 1 bank per call */
 
-    uint32_t first_sector = Get_Sector_Index(address)
+    uint32_t first_sector = Get_Sector_Index(address);
 	uint32_t sector_count = Get_Sector_Index(last_address) - first_sector + 1U;
     uint32_t first_failed_sector = 0U;
 
