@@ -11,13 +11,10 @@
 #include "flash_driver.h"
 #include "flash_layout.h"
 #include "ota_update.h"
+#include "util.h"
 
 #define OTA_CHUNK_SIZE_BYTES 256U 	//flash write unit multiple
 
-static uint32_t Get_Min_U32(uint32_t a, uint32_t b)
-{
-	return (a < b) ? a : b;
-}
 
 static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_prefix *prefix)
 {

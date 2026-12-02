@@ -55,7 +55,7 @@ int check_ota_request (void)
    0 = complete image; -2 bad magic; -3 bad size; -7 CRC does not match. */
 int bl_ota_check_slot(void)
 {
-    const ota_image_hdr_t *slot = (const ota_image_hdr_t *)RX_START_ADDR;
+    const ota_image_hdr_t *slot = (const ota_image_hdr_t *)OTA_STORE_ADDRESS;
 
     if (slot->magic != APP_MAGIC_NUMBER)
         return -2;
@@ -63,7 +63,7 @@ int bl_ota_check_slot(void)
     if (slot->image_size == 0 || slot->image_size > APP_MAX_SIZE)
         return -3;
 
-    if (crc32((const uint8_t *)(RX_START_ADDR + sizeof(ota_image_hdr_t)),
+    if (crc32((const uint8_t *)(OTA_STORE_ADDRESS + sizeof(ota_image_hdr_t)),
               slot->image_size) != slot->crc)
         return -7;
 

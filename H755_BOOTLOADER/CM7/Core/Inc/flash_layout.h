@@ -23,13 +23,14 @@
 
 /* ---- Bank 2 ---- */
 /* B2 S0-S3 (0x08100000, 512 KB): CM4 area, not used by OTA. */
-#define BACKUP_START_ADDR   0x08180000UL  // B2 S4-S5 : 256 KB backup image (16 B header + app)
-#define RX_START_ADDR       0x081C0000UL  // B2 S6-S7 : 256 KB receive area (16 B header + app)
+#define BACKUP_HEADER_ADDRESS 0x08160000UL  // B2 S3 : Backup header
+#define BACKUP_START_ADDR     0x08180000UL  // B2 S4-S5 : 256 KB backup image (16 B header + app)
+#define OTA_STORAGE_ADDRESS   0x081C0000UL  // B2 S6-S7 : 256 KB receive area (16 B header + app)
 
 /* ---- Sizes ---- */
-#define APP_HEADER_SIZE_BYTES        0X20000U
 #define APP_MAX_SIZE_BYTES           (2U * FLASH_SECTOR_SIZE_BYTES)           // 256 KB, app binary only
 #define APP_HEADER_SIZE_BYTES        0X20000U                                 // 128 KB
+#define OTA_STORAGE_SIZE_BYTES       (2U * FLASH_SECTOR_SIZE_BYTES)		      // 256 KB, app image (prefix + binary)
 
 /* ---- RAM regions where a stack may start (launcher sanity check) ---- */
 #define DTCM_BASE_ADDRESS      0x20000000UL  //Data Tightly Coupled Memory, 128 KB

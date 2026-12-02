@@ -149,18 +149,18 @@ Error_Handler();
 
   Run_Bootloader();
 
-  Write_Log_Line("Bootloader started");
-  app_status_t status = Validate_App();
-  if(status == APP_VALID)
-	  Launch_App();
-  Write_Log_Line(Get_App_Status_Text(status)); /* Reached only when launch is refused */
-
-  if(Is_Ota_Requested())
-  {
-	  Set_Ota_Request(false); //Clear first: A reset during update must not loop
-	  Write_Log_Line("OTA requested");
-
-  }
+//  Write_Log_Line("Bootloader started");
+//  app_status_t status = Validate_App();
+//  if(status == APP_VALID)
+//	  Launch_App();
+//  Write_Log_Line(Get_App_Status_Text(status)); /* Reached only when launch is refused */
+//
+//  if(Is_Ota_Requested())
+//  {
+//	  Set_Ota_Request(false); //Clear first: A reset during update must not loop
+//	  Write_Log_Line("OTA requested");
+//
+//  }
 
 
 
@@ -174,8 +174,8 @@ Error_Handler();
 
     /* USER CODE BEGIN 3 */
 
-	  Toggle_Status_Led();
-	  HAL_Delay(BLINK_FAST_MS);
+//	  Toggle_Status_Led();
+//	  HAL_Delay(BLINK_FAST_MS);
   }
   /* USER CODE END 3 */
 }
