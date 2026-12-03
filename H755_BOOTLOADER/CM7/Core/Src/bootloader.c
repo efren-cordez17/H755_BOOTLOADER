@@ -110,7 +110,10 @@ void Run_Bootloader(void)
 	}
 
 	if (Validate_App() == APP_VALID) /* current app still valid after backup fail*/
+	{
+		Write_Log_Line("Launching App\r\n");
 		Launch_App();
+	}
 
 	Write_Log_Line("No valid application\r\n");
 	Blink_Forever(BLINK_FAST_MS);

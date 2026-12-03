@@ -59,11 +59,11 @@ const char *Get_App_Status_Text(app_status_t status)
 {
 	switch(status)
 	{
-	case APP_VALID:                 return "application valid";
-	case APP_INVALID_MAGIC:         return "no application header";
-	case APP_INVALID_RESET_HANDLER: return "reset handler outside application";
-	case APP_INVALID_SIZE:          return "bad application size";
-	case APP_INVALID_CRC:           return "application CRC mismatch";
+	case APP_VALID:                 return "application valid\r\n";
+	case APP_INVALID_MAGIC:         return "no application header\r\n";
+	case APP_INVALID_RESET_HANDLER: return "reset handler outside application\r\n";
+	case APP_INVALID_SIZE:          return "bad application size\r\n";
+	case APP_INVALID_CRC:           return "application CRC mismatch\r\n";
 	}
 	return "unknown status";
 }

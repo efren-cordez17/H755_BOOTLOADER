@@ -10,6 +10,7 @@
 #include "main.h"
 #include "flash_layout.h"
 #include "app_launcher.h"
+#include "debug_log.h"
 
 #define NVIC_REGISTER_COUNT   8U /* 8 x 32 = 256 interrupt lines */
 #define ALL_BITS_SET          0xFFFFFFFFUL
@@ -93,12 +94,15 @@ void Launch_App(void)
 	uint32_t initial_sp    = Read_Word(APP_ADDRESS + VECTOR_TABLE_INITIAL_SP_OFFSET);
 	uint32_t reset_handler = Read_Word(APP_ADDRESS + VECTOR_TABLE_RESET_HANDLER_OFFSET);
 
+	Write_Log_Line("Stack pointer validation\r\n");
 	if(!Is_Stack_Pointer_Valid(initial_sp))
 		return;									/* EMPTY OR FOREIGN FLASH*/
 
+	Write_Log_Line("Stack pointer set\r\n");
 	Release_Bootloader_Resources();
 	Silence_Interrupts();
 	Set_Stack_And_Branch(initial_sp, reset_handler);
+
 }
 
 
