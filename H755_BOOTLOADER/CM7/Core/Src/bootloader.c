@@ -50,6 +50,8 @@ static void Apply_Requested_Update(void)
 	Set_Ota_Request(false);   /* Clear flag first; Must not loop on reset mid-update */
 
 #if ENABLE_ROLLBACK
+
+	Write_Log_Line("Backing up application");
 	backup_status_t backup = Backup_Current_App();
 	if (backup != BACKUP_OK && backup != BACKUP_NO_VALID_APP)
 	{
@@ -57,6 +59,7 @@ static void Apply_Requested_Update(void)
 		return;
 	}
 
+	Write_Log_Line("Installing update");
 	if (Install_Ota_Update(&ota_source_storage) == OTA_OK && Validate_App() == APP_VALID)
 	{
 		Write_Log_Line("Update installed");
@@ -95,12 +98,18 @@ void Run_Bootloader(void)
 {
 	Write_Log_Line("Bootloader started");
 
+	app_status_t status = Validate_App();
+
 	if (Is_Ota_Requested())
 		Apply_Requested_Update();
-	else if (Validate_App() != APP_VALID)
-		Recover_Missing_App();
 
-	if (Validate_App() == APP_VALID)
+	else if (status != APP_VALID)
+	{
+		Write_Log_Line(Get_App_Status_Text(status)); /*Name checks that failed*/
+		Recover_Missing_App();
+	}
+
+	if (Validate_App() == APP_VALID) /* current app still valid after backup fail*/
 		Launch_App();
 
 	Write_Log_Line("No valid application");

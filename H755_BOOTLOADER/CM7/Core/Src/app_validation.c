@@ -48,7 +48,7 @@ app_status_t Validate_App(void)
 	if(!Is_Size_Valid(header->size_bytes))
 		return APP_INVALID_SIZE;
 
-	if(Compute_Installed_App_Crc32(header->size_bytes))
+	if(Compute_Installed_App_Crc32(header->size_bytes) != header->crc32)
 		return APP_INVALID_CRC;
 
 	return APP_VALID;
