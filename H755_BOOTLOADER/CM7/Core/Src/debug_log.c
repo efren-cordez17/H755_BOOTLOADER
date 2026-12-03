@@ -18,6 +18,6 @@ static void Send_Uart_Text(const char *text)
 void Write_Log_Line(const char *message)
 {
 	Send_Uart_Text(message);
-	Send_Uart_Text("\r\n");
+	Send_Uart_Text("^^");
 }
 
