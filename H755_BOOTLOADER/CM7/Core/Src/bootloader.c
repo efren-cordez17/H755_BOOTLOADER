@@ -19,7 +19,7 @@
 
 
 
-extern const ota_source_t ota_source_memory;
+extern const ota_source_t ota_source_storage;
 
 static void __attribute((noreturn)) Blink_Forever(uint32_t half_period_ms)
 {
@@ -37,7 +37,7 @@ static bool Is_Update_Needed(void)
 
 static void Install_Update_Or_Halt(void)
 {
-	if (Install_Ota_Update(&ota_source_memory) != OTA_OK)
+	if (Install_Ota_Update(&ota_source_storage) != OTA_OK)
 	{
 		Write_Log_Line("Update_failed");
 		Blink_Forever(BLINK_SLOW_MS);
@@ -57,7 +57,7 @@ static void Apply_Requested_Update(void)
 		return;
 	}
 
-	if (Install_Ota_Update(&ota_source_memory) == OTA_OK && Validate_App() == APP_VALID)
+	if (Install_Ota_Update(&ota_source_storage) == OTA_OK && Validate_App() == APP_VALID)
 	{
 		Write_Log_Line("Update installed");
 		return;

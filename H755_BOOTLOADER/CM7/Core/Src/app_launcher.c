@@ -41,7 +41,7 @@ static bool Is_Stack_Pointer_Valid(uint32_t stack_pointer)
 	{
 		/*Stack grows downwards, initial SP may equal region end*/
 		if((stack_pointer > STACK_REGIONS[i].base) && (stack_pointer <= STACK_REGIONS[i].end))
-			return TRUE;
+			return true;
 	}
 	return false;
 }

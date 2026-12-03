@@ -5,7 +5,7 @@
  *      Author: jefje
  */
 
-
+#include "stddef.h"
 #include "app_header.h"
 #include "crc32.h"
 #include "flash_driver.h"
@@ -16,7 +16,7 @@
 #define OTA_CHUNK_SIZE_BYTES 256U 	//flash write unit multiple
 
 
-static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_prefix *prefix)
+static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_prefix_t *prefix)
 {
 	if(!source->Read_Exact((uint8_t *)prefix, sizeof *prefix))
 		return OTA_SOURCE_READ_FAILED;

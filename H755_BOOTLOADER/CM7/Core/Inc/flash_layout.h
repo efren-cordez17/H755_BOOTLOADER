@@ -45,24 +45,6 @@
 
 
 
-/*
-#define APP_MAX_SIZE_BYTES  (2u * FLASH_SECTOR_SIZE_BYTES)           // 256 KB, app binary only
-#define BACKUP_AREA_SIZE    (2u * FLASH_SECTOR_SIZE_BYTES)           // 256 KB, header + prev app binary
-#define RX_AREA_SIZE        (2u * FLASH_SECTOR_SIZE_BYTES)           // 256 KB, header + downloaded update app binary
-#define IMG_HDR_SIZE        16u                                // = sizeof(ota_image_hdr_t), checked in app_header.h
-#define APP_MAX_SIZE        (RX_AREA_SIZE - IMG_HDR_SIZE)  // header + app must fit in one area
-
-/* ---- Sector numbers for HAL_FLASHEx_Erase(): 0-7 inside each bank ---- */
-/*
-#define APP_HEADER_SECTOR   FLASH_SECTOR_1   // bank 1
-#define APP_FIRST_SECTOR    FLASH_SECTOR_2   // bank 1
-#define APP_SECTOR_COUNT    2
-#define BACKUP_FIRST_SECTOR FLASH_SECTOR_4   // bank 2
-#define BACKUP_SECTOR_COUNT 2
-#define RX_FIRST_SECTOR     FLASH_SECTOR_6   // bank 2
-#define RX_SECTOR_COUNT     2
-*/
-
 
 
 #define FLASH_WORD_BYTES    32           // H7 programs 256 bits at a time

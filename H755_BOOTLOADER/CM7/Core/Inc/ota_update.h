@@ -17,7 +17,7 @@ typedef struct
 	uint32_t payload_size_bytes;	/* firmware bytes size */
 	uint32_t payload_crc32;
 	uint32_t version;
-	uint32_t padding[16];	/* fills the prefix to one 32-byte flash word */
+	uint32_t padding[4];	/* fills the prefix to one 32-byte flash word */
 } ota_image_prefix_t;
 
 _Static_assert(sizeof(ota_image_prefix_t) == 32U, "prefix must be exactly one flash word");

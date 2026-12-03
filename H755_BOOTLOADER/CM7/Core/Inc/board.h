@@ -16,6 +16,6 @@
 
 static inline void Toggle_Status_Led(void)
 {
-	HAL_GPIO_TogglePin(STATUS_LED_PIN, STATUS_LED_PORT);
+	HAL_GPIO_TogglePin(STATUS_LED_PORT, STATUS_LED_PIN);
 }
 #endif /* INC_BOARD_H_ */

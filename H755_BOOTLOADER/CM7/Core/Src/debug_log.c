@@ -5,7 +5,7 @@
  *      Author: REIINN Intern
  */
 #include <string.h>
-#include "usart.h"
+#include "main.h"
 #include "debug_log.h"
 
 #define LOG_TIMEOUT_MS 100U
