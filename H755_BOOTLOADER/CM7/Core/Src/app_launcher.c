@@ -53,9 +53,7 @@ static void Release_Bootloader_Resources(void)
 	HAL_UART_DeInit(&huart3);   //SMCU Bootloader UART Log
 	HAL_RCC_DeInit();           //Back to reset clock, app sets up own
     HAL_DeInit();               //Reset HAL peripherals
-    HAL_MPU_Disable();          //Memory Protection Unit
-    SCB_DisableICache();		//Disable Instruction Cache
-    SCB_DisableDCache();		//Disable Data Cache
+
 }
 
 
@@ -98,6 +96,19 @@ void Launch_App(void)
 
 	Release_Bootloader_Resources();
 	Silence_Interrupts();
+
+	if (SCB->CCR & SCB_CCR_DC_Msk)      /* clean only a cache that is on */
+	    SCB_DisableDCache();
+	if (SCB->CCR & SCB_CCR_IC_Msk)
+	    SCB_DisableICache();
+	HAL_MPU_Disable();
+
+
+	SCB->VTOR = APP_ADDRESS;            /* safety net for images that don't set it */
+	__DSB();
+	__ISB();
+
+
 	Set_Stack_And_Branch(initial_sp, reset_handler);
 }
 
