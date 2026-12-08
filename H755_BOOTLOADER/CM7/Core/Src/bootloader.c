@@ -15,6 +15,7 @@
 #include "bootloader.h"
 #include "bootloader_config.h"
 #include "debug_log.h"
+#include "flash_driver.h"
 #include "ota_update.h"
 
 
@@ -47,7 +48,16 @@ static void Install_Update_Or_Halt(void)
 
 static void Apply_Requested_Update(void)
 {
-	Set_Ota_Request(false);   /* Clear flag first; Must not loop on reset mid-update */
+	/* Clear the flag before touching the app: if power fails mid-update,
+	 * the next boot must not start the same update again in a loop. */
+	if (Set_Ota_Request(false) != FLASH_STATUS_OK)
+	{
+		/* Without a cleared flag we cannot promise one attempt per request,
+		 * and a half-written header has already lost the backup's source.
+		 * Skip; Run_Bootloader re-validates and recovers if needed. */
+		Write_Log_Line("OTA flag clear failed: update skipped\r\n");
+		return;
+	}
 
 #if ENABLE_ROLLBACK
 
@@ -98,19 +108,19 @@ void Run_Bootloader(void)
 {
 	Write_Log_Line("Bootloader started\r\n");
 
-	app_status_t status = Validate_App();
-
 	if (Is_Ota_Requested())
 		Apply_Requested_Update();
 
-	else if (status != APP_VALID)
+	/* Validate after the update step: a skipped or failed update
+	 * may have changed what is installed. */
+	app_status_t status = Validate_App();
+	if (status != APP_VALID)
 	{
 		Write_Log_Line(Get_App_Status_Text(status)); /*Name checks that failed*/
 		Recover_Missing_App();
 	}
 
-	if (Validate_App() == APP_VALID) /* current app still valid after backup fail*/
-		Launch_App();
+	Launch_App();
 
 	Write_Log_Line("No valid application\r\n");
 	Blink_Forever(BLINK_FAST_MS);

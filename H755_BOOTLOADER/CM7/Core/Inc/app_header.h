@@ -35,8 +35,11 @@ typedef struct
 } ota_image_hdr_t;
 
 bool Is_Ota_Requested(void);
-flash_status_t Save_App_Header(const app_header_t *header);
+flash_status_t Erase_App_Header(void);
+flash_status_t Write_App_Header(const app_header_t *header);  /* sector must already be erased before write*/
+flash_status_t Save_App_Header(const app_header_t *header);   /* erase + write, for field changes */
 flash_status_t Set_Ota_Request(bool requested);
+
 
 
 /* Compile-time checks: the build stops if a header changes size_bytes. */

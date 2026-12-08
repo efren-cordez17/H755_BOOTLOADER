@@ -86,7 +86,8 @@ backup_status_t Restore_App_Backup(void)
 		return BACKUP_ERASE_FAILED;
 	if(Copy_Flash(BACKUP_START_ADDR, APP_ADDRESS, record.size_bytes) != FLASH_STATUS_OK)
 		return BACKUP_COPY_FAILED;
-	if(Save_App_Header(&record) != FLASH_STATUS_OK)
+	/* Header sector was erased by Erase_Header_And_Image*/
+	if(Write_App_Header(&record) != FLASH_STATUS_OK)
 		return BACKUP_HEADER_FAILED;
 
 	return (Validate_App() == APP_VALID) ? BACKUP_OK : BACKUP_VERIFY_FAILED;
