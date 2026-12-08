@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-static uint32_t Get_Min_U32(uint32_t a, uint32_t b)
+static inline uint32_t Get_Min_U32(uint32_t a, uint32_t b)
 {
 	return (a < b) ? a : b;
 }

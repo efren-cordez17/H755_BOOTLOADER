@@ -13,7 +13,8 @@ typedef enum
 {
 	FLASH_STATUS_OK = 0,
 	FLASH_STATUS_ERASE_FAILED,
-	FLASH_STATUS_WRITE_FAILED
+	FLASH_STATUS_WRITE_FAILED,
+	FLASH_STATUS_REGION_REJECTED
 }flash_status_t;
 
 flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes);  //Erase sector

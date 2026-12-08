@@ -9,8 +9,8 @@
 #define INC_BOARD_H_
 #include "main.h"
 
-#define STATUS_LED_PORT   GPIOC
-#define STATUS_LED_PIN    GPIO_PIN_13 //LED SMCU
+#define STATUS_LED_PORT   M7_STAT_GPIO_Port
+#define STATUS_LED_PIN    M7_STAT_Pin
 #define BLINK_FAST_MS     50U         //waiting nothing to run
 #define BLINK_SLOW_MS     200U		  //update failed
 

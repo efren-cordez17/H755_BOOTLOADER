@@ -8,6 +8,7 @@
 #ifndef INC_FLASH_LAYOUT_H_
 #define INC_FLASH_LAYOUT_H_
 
+#include <stdint.h>
 /* F411RE: 512 KB = sectors 0-3 (16 KB), 4 (64 KB), 5-7 (128 KB) */
 
 /* STM32H755: two banks of 1 MB, each eight sectors of 128 KB.
@@ -20,6 +21,23 @@
 #define APP_ADDRESS         0x08040000UL  // B1 S2-S3 : 256 KB running application
 /* B1 S4-S5 (0x08080000) spare. B1 S6 (0x080C0000) spare.
  * B1 S7 (0x080E0000) ArQ configuration: never erase. */
+#define ARQ_CONFIG_ADDRESS     0x080E0000UL
+#define ARQ_CONFIG_SIZE_BYTES  FLASH_SECTOR_SIZE_BYTES
+
+typedef struct
+{
+    uint32_t base;          /* first address of the region */
+    uint32_t size_bytes;
+} flash_region_t;
+
+/* Regions the flash driver refuses to erase or program.
+ * Add an entry here, not a new check in a caller. */
+#define PROTECTED_FLASH_REGIONS_INIT                                   \
+    {                                                                 \
+        { .base = ARQ_CONFIG_ADDRESS, .size_bytes = ARQ_CONFIG_SIZE_BYTES }, \
+    }
+
+
 
 /* ---- Bank 2 ---- */
 /* B2 S0-S3 (0x08100000, 512 KB): CM4 area, not used by OTA. */
@@ -43,11 +61,10 @@
 #define VECTOR_TABLE_RESET_HANDLER_OFFSET   4U
 
 
-
-
-
-
 #define FLASH_WORD_BYTES    32           // H7 programs 256 bits at a time
 //#define FLASH_WORD_BYTES    (FLASH_NB_32BITWORD_IN_FLASHWORD * 4U)
+
+
+
 
 #endif /* INC_FLASH_LAYOUT_H_ */

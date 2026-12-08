@@ -11,6 +11,7 @@
 #include "main.h"
 #include "flash_layout.h"
 #include "flash_driver.h"
+#include "util.h"
 
 #define FLASH_WORD_SIZE_BYTES 32U    //STM32H7 flash size
 #define FLASH_WORD_COUNT      (FLASH_WORD_SIZE_BYTES/ sizeof(uint32_t))
@@ -51,15 +52,56 @@ static void Clear_Prev_FlashError(uint32_t bank)
         __HAL_FLASH_CLEAR_FLAG_BANK1(FLASH_FLAG_ALL_ERRORS_BANK1);
 }
 
+static const flash_region_t PROTECTED_REGIONS[] = PROTECTED_FLASH_REGIONS_INIT;
+#define PROTECTED_REGION_COUNT (sizeof PROTECTED_REGIONS / sizeof PROTECTED_REGIONS[0])
+
+/* Half-open ranges [base, base + size): no arithmetic to get wrong */
+static bool Ranges_Overlap(uint32_t a_base, uint32_t a_size, uint32_t b_base, uint32_t b_size)
+{
+    return (a_base < b_base + b_size) && (b_base < a_base + a_size);
+}
+
+static bool Is_Range_Inside_Flash(uint32_t address, uint32_t size_bytes)
+{
+    uint32_t last_address = address + size_bytes - 1U;
+
+    if (last_address < address)          /* wrapped past 0xFFFFFFFF */
+        return false;
+    return address >= FLASH_BANK1_BASE && last_address <= FLASH_END;
+}
+
+static bool Overlaps_Protected_Region(uint32_t address, uint32_t size_bytes)
+{
+    for (uint32_t i = 0U; i < PROTECTED_REGION_COUNT; i++)
+    {
+        if (Ranges_Overlap(address, size_bytes,
+                           PROTECTED_REGIONS[i].base, PROTECTED_REGIONS[i].size_bytes))
+            return true;
+    }
+    return false;
+}
+
+/* Single policy check for every erase and write: callers cannot bypass it */
+static bool Is_Range_Allowed(uint32_t address, uint32_t size_bytes)
+{
+    return Is_Range_Inside_Flash(address, size_bytes)
+        && !Overlaps_Protected_Region(address, size_bytes);
+}
+
+
 /* bank  = FLASH_BANK_1 or FLASH_BANK_2
  * first = sector number inside that bank (0-7) */
 flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes)
 {
-    uint32_t last_address = address + size_bytes - 1U;
+	//Guard clauses: no size, outside flash or protected, crosses a bank
+	if (size_bytes == 0U)
+		return FLASH_STATUS_ERASE_FAILED;
+	if (!Is_Range_Allowed(address, size_bytes))
+		return FLASH_STATUS_REGION_REJECTED;
 
-    //Guard clause: No size, Size exceeds address bank
-    if (size_bytes == 0U || Get_Bank(address) != Get_Bank(last_address))
-    	return FLASH_STATUS_ERASE_FAILED;      /* Only erases 1 bank per call */
+	uint32_t last_address = address + size_bytes - 1U;
+	if (Get_Bank(address) != Get_Bank(last_address))
+		return FLASH_STATUS_ERASE_FAILED;      /* Only erases 1 bank per call */
 
     uint32_t first_sector = Get_Sector_Index(address);
 	uint32_t sector_count = Get_Sector_Index(last_address) - first_sector + 1U;

@@ -15,6 +15,12 @@
 
 #define OTA_CHUNK_SIZE_BYTES 256U 	//flash write unit multiple
 
+/* The prefix shares the staging area with the payload, so the payload
+ * gets what is left after the prefix: 256 KB - 32 B = 262,112 B. */
+#define OTA_MAX_PAYLOAD_SIZE_BYTES (OTA_STORAGE_SIZE_BYTES - sizeof(ota_image_prefix_t))
+
+_Static_assert(OTA_MAX_PAYLOAD_SIZE_BYTES <= APP_MAX_SIZE_BYTES,
+               "staged payload must fit the application area");
 
 static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_prefix_t *prefix)
 {
