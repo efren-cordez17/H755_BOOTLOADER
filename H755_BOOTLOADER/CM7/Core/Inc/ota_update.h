@@ -16,7 +16,7 @@ typedef struct
 	uint32_t magic_number;
 	uint32_t payload_size_bytes;	/* firmware bytes size */
 	uint32_t payload_crc32;
-	uint32_t version;
+	uint32_t version;		/* FW_VERSION_PACK(major, minor, patch); copied into the app header */
 	uint32_t padding[4];	/* fills the prefix to one 32-byte flash word */
 } ota_image_prefix_t;
 
@@ -35,6 +35,7 @@ typedef enum
 	OTA_SOURCE_READ_FAILED,
 	OTA_BAD_IMAGE_MAGIC,
 	OTA_BAD_IMAGE_SIZE,
+	OTA_BAD_IMAGE_VERSION,
 	OTA_ERASE_FAILED,
 	OTA_WRITE_FAILED,
 	OTA_CRC_MISMATCH,

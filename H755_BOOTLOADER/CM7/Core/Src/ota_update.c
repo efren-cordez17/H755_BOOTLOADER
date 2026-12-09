@@ -12,6 +12,7 @@
 #include "flash_layout.h"
 #include "ota_update.h"
 #include "util.h"
+#include "firmware_version.h"
 
 #define OTA_CHUNK_SIZE_BYTES 256U 	//flash write unit multiple
 
@@ -30,6 +31,8 @@ static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_
 		return OTA_BAD_IMAGE_MAGIC;
 	if(prefix->payload_size_bytes == 0U || prefix->payload_size_bytes > APP_MAX_SIZE_BYTES)
 		return OTA_BAD_IMAGE_SIZE;
+	if(!Is_Fw_Version_Set(prefix->version))
+		return OTA_BAD_IMAGE_VERSION;
 	return OTA_OK;
 }
 

@@ -23,7 +23,7 @@ typedef struct
     uint32_t magic_number;
     uint32_t size_bytes;      // application size in bytes
     uint32_t crc32;           // CRC32 of application
-    uint32_t version;
+    uint32_t version;		  // FW_VERSION_PACK(major, minor, patch), see firmware_version.h
 } app_header_t;
 
 typedef struct

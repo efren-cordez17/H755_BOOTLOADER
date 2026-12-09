@@ -7,6 +7,7 @@
 
 
 #include <stdbool.h>
+#include <string.h>
 #include "app_backup.h"
 #include "app_header.h"
 #include "app_launcher.h"
@@ -16,8 +17,10 @@
 #include "bootloader_config.h"
 #include "debug_log.h"
 #include "flash_driver.h"
+#include "firmware_version.h"
 #include "ota_update.h"
 
+#define LOG_LINE_SIZE_BYTES 64U   /* longest label (31) + version (13) + CR LF + '\0' = 47, with room */
 
 
 extern const ota_source_t ota_source_storage;
@@ -36,6 +39,19 @@ static bool Is_Update_Needed(void)
 	return Is_Ota_Requested() || Validate_App() != APP_VALID;
 }
 
+/* One Write_Log_Line call per line, so the "^^" marker stays at the line end. */
+static void Log_App_Version(const char *label, uint32_t packed_version)
+{
+	char version_text[FW_VERSION_TEXT_SIZE];
+	char line[LOG_LINE_SIZE_BYTES] = "";
+
+	Format_Fw_Version(packed_version, version_text, sizeof version_text);
+	strncat(line, label, sizeof line - 1U);
+	strncat(line, version_text, sizeof line - 1U - strlen(line));
+	strncat(line, "\r\n", sizeof line - 1U - strlen(line));
+	Write_Log_Line(line);
+}
+
 static void Install_Update_Or_Halt(void)
 {
 	if (Install_Ota_Update(&ota_source_storage) != OTA_OK)
@@ -43,7 +59,7 @@ static void Install_Update_Or_Halt(void)
 		Write_Log_Line("Update_failed\r\n");
 		Blink_Forever(BLINK_SLOW_MS);
 	}
-	Write_Log_Line("Update installed\r\n");
+	Log_App_Version("Update installed, version ", Get_App_Header()->version);
 }
 
 static void Apply_Requested_Update(void)
@@ -72,7 +88,7 @@ static void Apply_Requested_Update(void)
 	Write_Log_Line("Installing update\r\n");
 	if (Install_Ota_Update(&ota_source_storage) == OTA_OK && Validate_App() == APP_VALID)
 	{
-		Write_Log_Line("Update installed\r\n");
+		Log_App_Version("Update installed, version ", Get_App_Header()->version);
 		return;
 	}
 
@@ -83,7 +99,7 @@ static void Apply_Requested_Update(void)
 		Blink_Forever(BLINK_SLOW_MS);
 	}
 
-	Write_Log_Line("Previous application restored\r\n");
+	Log_App_Version("Previous app restored, version ", Get_App_Header()->version);
 
 #else
 	Install_Update_Or_Halt();
@@ -120,6 +136,7 @@ void Run_Bootloader(void)
 		Recover_Missing_App();
 	}
 
+	Log_App_Version("Launching app version ", Get_App_Header()->version);
 	Launch_App();
 
 	Write_Log_Line("No valid application\r\n");
