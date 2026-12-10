@@ -55,6 +55,7 @@
 /* USER CODE END PM */
 
 /* Private variables ---------------------------------------------------------*/
+
 UART_HandleTypeDef huart8;
 UART_HandleTypeDef huart3;
 
@@ -67,7 +68,6 @@ void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_UART8_Init(void);
 static void MX_USART3_UART_Init(void);
-
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
@@ -109,6 +109,7 @@ int main(void)
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
+
   /* USER CODE BEGIN Init */
 
   /* USER CODE END Init */
@@ -143,7 +144,6 @@ Error_Handler();
   MX_GPIO_Init();
   MX_UART8_Init();
   MX_USART3_UART_Init();
-
   /* USER CODE BEGIN 2 */
   HAL_Delay(100);
 
@@ -343,10 +343,17 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOC_CLK_ENABLE();
   __HAL_RCC_GPIOB_CLK_ENABLE();
   __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOG_CLK_ENABLE();
   __HAL_RCC_GPIOE_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(M7_STAT_GPIO_Port, M7_STAT_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin, GPIO_PIN_RESET);
+
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin : M7_STAT_Pin */
   GPIO_InitStruct.Pin = M7_STAT_Pin;
@@ -354,6 +361,26 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(M7_STAT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : INT_SMCU_Pin */
+  GPIO_InitStruct.Pin = INT_SMCU_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(INT_SMCU_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : SMCU_INT_Pin */
+  GPIO_InitStruct.Pin = SMCU_INT_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
+  HAL_GPIO_Init(SMCU_INT_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : nRST_SMCU_Pin */
+  GPIO_InitStruct.Pin = nRST_SMCU_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(nRST_SMCU_GPIO_Port, &GPIO_InitStruct);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
 

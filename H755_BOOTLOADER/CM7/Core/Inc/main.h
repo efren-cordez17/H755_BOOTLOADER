@@ -60,6 +60,12 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define M7_STAT_Pin GPIO_PIN_13
 #define M7_STAT_GPIO_Port GPIOC
+#define INT_SMCU_Pin GPIO_PIN_11
+#define INT_SMCU_GPIO_Port GPIOD
+#define SMCU_INT_Pin GPIO_PIN_12
+#define SMCU_INT_GPIO_Port GPIOD
+#define nRST_SMCU_Pin GPIO_PIN_6
+#define nRST_SMCU_GPIO_Port GPIOG
 
 /* USER CODE BEGIN Private defines */
 
