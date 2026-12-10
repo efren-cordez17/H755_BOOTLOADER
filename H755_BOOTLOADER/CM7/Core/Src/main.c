@@ -377,8 +377,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : nRST_SMCU_Pin */
   GPIO_InitStruct.Pin = nRST_SMCU_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(nRST_SMCU_GPIO_Port, &GPIO_InitStruct);
 
