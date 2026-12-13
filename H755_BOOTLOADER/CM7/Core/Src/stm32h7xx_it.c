@@ -31,7 +31,10 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+/* Heartbeat to the SMCU: PD11 (INT_SMCU) -> SMCU PB1. The SMCU resets the
+ * PMCU after 1.5 s without an edge, so the bootloader must toggle it like
+ * the app does (mcu_supervisor.c). Stops when Launch_App() turns SysTick off. */
+#define HEARTBEAT_PERIOD_MS  100U
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -187,7 +190,12 @@ void SysTick_Handler(void)
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */
-
+  static uint32_t last_heartbeat_ms = 0U;
+  if ((HAL_GetTick() - last_heartbeat_ms) >= HEARTBEAT_PERIOD_MS)
+  {
+    last_heartbeat_ms = HAL_GetTick();
+    HAL_GPIO_TogglePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin);
+  }
   /* USER CODE END SysTick_IRQn 1 */
 }
 

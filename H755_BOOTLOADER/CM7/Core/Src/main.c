@@ -350,7 +350,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(M7_STAT_GPIO_Port, M7_STAT_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_SET);
@@ -364,8 +364,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : INT_SMCU_Pin */
   GPIO_InitStruct.Pin = INT_SMCU_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(INT_SMCU_GPIO_Port, &GPIO_InitStruct);
 
@@ -377,8 +377,8 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pin : nRST_SMCU_Pin */
   GPIO_InitStruct.Pin = nRST_SMCU_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_OD;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(nRST_SMCU_GPIO_Port, &GPIO_InitStruct);
 
