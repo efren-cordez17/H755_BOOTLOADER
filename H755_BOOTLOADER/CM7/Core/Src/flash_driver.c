@@ -106,6 +106,7 @@ flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes)
     uint32_t first_sector = Get_Sector_Index(address);
 	uint32_t sector_count = Get_Sector_Index(last_address) - first_sector + 1U;
     uint32_t first_failed_sector = 0U;
+    HAL_StatusTypeDef result = HAL_OK;
 
     //Clear previous errors
     Clear_Prev_FlashError(Get_Bank(address));
@@ -114,14 +115,23 @@ flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes)
 	FLASH_EraseInitTypeDef erase = {
 		.TypeErase    = FLASH_TYPEERASE_SECTORS,
 		.Banks        = Get_Bank(address),
-		.Sector       = first_sector,
-		.NbSectors    = sector_count,
+		.NbSectors    = 1U,                      /* one sector per call */
 		.VoltageRange = FLASH_VOLTAGE_RANGE_3    //2.7 V to 3.6 V
 	};
 
 	HAL_FLASH_Unlock();
-	HAL_StatusTypeDef result = HAL_FLASHEx_Erase(&erase, &first_failed_sector);
+	/* A bank-1 erase stalls code fetches from bank 1, so SysTick and the
+	 * SMCU heartbeat stop for the whole erase (about 1 s per sector). One
+	 * sector per call, with a heartbeat edge before each, keeps every
+	 * silence to one sector erase, under the SMCU's 1.5 s limit. */
+	for (uint32_t i = 0U; (i < sector_count) && (result == HAL_OK); i++)
+	{
+		erase.Sector = first_sector + i;
+		Heartbeat_Kick();
+		result = HAL_FLASHEx_Erase(&erase, &first_failed_sector);
+	}
 	HAL_FLASH_Lock();
+
 
 	Invalidate_Data_Cache(address, size_bytes);
 	return (result == HAL_OK) ? FLASH_STATUS_OK : FLASH_STATUS_ERASE_FAILED;

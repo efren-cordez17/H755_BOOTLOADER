@@ -44,7 +44,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN PV */
-
+static volatile uint32_t s_last_heartbeat_ms = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -54,7 +54,17 @@
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+/* Toggle PD11 now and restart the 100 ms period. SysTick calls it every
+ * 100 ms; Erase_Flash() also calls it before each sector erase, because a
+ * bank-1 erase stalls SysTick and HAL_GetTick() barely moves during it. */
+void Heartbeat_Kick(void)
+{
+  uint32_t primask = __get_PRIMASK();
+  __disable_irq();               /* main and SysTick both call this */
+  s_last_heartbeat_ms = HAL_GetTick();
+  HAL_GPIO_TogglePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin);
+  __set_PRIMASK(primask);
+}
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -190,11 +200,9 @@ void SysTick_Handler(void)
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */
-  static uint32_t last_heartbeat_ms = 0U;
-  if ((HAL_GetTick() - last_heartbeat_ms) >= HEARTBEAT_PERIOD_MS)
+  if ((HAL_GetTick() - s_last_heartbeat_ms) >= HEARTBEAT_PERIOD_MS)
   {
-    last_heartbeat_ms = HAL_GetTick();
-    HAL_GPIO_TogglePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin);
+    Heartbeat_Kick();
   }
   /* USER CODE END SysTick_IRQn 1 */
 }

@@ -54,7 +54,7 @@ extern UART_HandleTypeDef huart3;
 void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
-
+void Heartbeat_Kick(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/

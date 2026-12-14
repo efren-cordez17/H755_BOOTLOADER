@@ -86,12 +86,17 @@ static void Apply_Requested_Update(void)
 	}
 
 	Write_Log_Line("Installing update\r\n");
-	if (Install_Ota_Update(&ota_source_storage) == OTA_OK && Validate_App() == APP_VALID)
+
+	ota_status_t ota_status = Install_Ota_Update(&ota_source_storage);
+	app_status_t validate_status = Validate_App();
+
+	if (ota_status == OTA_OK && validate_status == APP_VALID)
 	{
 		Log_App_Version("Update installed, version ", Get_App_Header()->version);
 		return;
 	}
 
+	Write_Log_Line(Get_App_Status_Text(validate_status));
 	Write_Log_Line("Update failed: Rolling back\r\n");
 	if(Restore_App_Backup() != BACKUP_OK)
 	{
@@ -123,6 +128,7 @@ static void Recover_Missing_App(void)
 void Run_Bootloader(void)
 {
 	Write_Log_Line("Bootloader started\r\n");
+	//Log_App_Version("Current App Version", Get_App_Header()->version);
 
 	if (Is_Ota_Requested())
 		Apply_Requested_Update();
