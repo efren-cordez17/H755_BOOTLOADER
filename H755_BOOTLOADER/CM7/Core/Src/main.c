@@ -353,7 +353,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(INT_SMCU_GPIO_Port, INT_SMCU_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin : M7_STAT_Pin */
   GPIO_InitStruct.Pin = M7_STAT_Pin;
