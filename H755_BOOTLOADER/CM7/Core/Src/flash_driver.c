@@ -119,17 +119,26 @@ flash_status_t Erase_Flash(uint32_t address, uint32_t size_bytes)
 		.VoltageRange = FLASH_VOLTAGE_RANGE_3    //2.7 V to 3.6 V
 	};
 
+	/* Change 5B: a bank-1 erase stalls this code, so PD11 can't toggle, and
+		 * one sector can take up to 2.2 s (ST, x32). Hold the SMCU in reset for
+		 * the erase so it can't reset the PMCU halfway through. PG6 is open-drain
+		 * (Change 1). On release the SMCU reboots, waits its 3 s grace and then
+		 * finds the SysTick heartbeat running again. */
+	const bool hold_smcu = (Get_Bank(address) == FLASH_BANK_1);
+
 	HAL_FLASH_Unlock();
-	/* A bank-1 erase stalls code fetches from bank 1, so SysTick and the
-	 * SMCU heartbeat stop for the whole erase (about 1 s per sector). One
-	 * sector per call, with a heartbeat edge before each, keeps every
-	 * silence to one sector erase, under the SMCU's 1.5 s limit. */
+	if (hold_smcu)
+		HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_RESET);
+
 	for (uint32_t i = 0U; (i < sector_count) && (result == HAL_OK); i++)
 	{
 		erase.Sector = first_sector + i;
 		Heartbeat_Kick();
 		result = HAL_FLASHEx_Erase(&erase, &first_failed_sector);
 	}
+
+	if (hold_smcu)
+		HAL_GPIO_WritePin(nRST_SMCU_GPIO_Port, nRST_SMCU_Pin, GPIO_PIN_SET);
 	HAL_FLASH_Lock();
 
 
