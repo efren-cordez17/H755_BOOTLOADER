@@ -34,6 +34,11 @@ bool Is_Backup_Valid(void)
 	return Update_Crc32(CRC32_INITIAL_VALUE, (const void *)BACKUP_START_ADDR, header->size_bytes) == header->crc32;
 }
 
+uint32_t Get_Backup_Version(void)
+{
+	return Get_Backup_Header()->version;
+}
+
 static flash_status_t Copy_Flash(uint32_t source, uint32_t destination, uint32_t size_bytes)
 {
 	for(uint32_t offset = 0U; offset < size_bytes; offset += COPY_CHUNK_SIZE_BYTES)
@@ -63,7 +68,7 @@ backup_status_t Backup_Current_App(void)
 		return BACKUP_NO_VALID_APP;
 
 	app_header_t record = *Get_App_Header();  /* RAM copy of current header*/
-	record.ota_request_flag = OTA_REQUEST_NONE;
+	record.install_flag = INSTALL_FLAG_NONE;
 
 	if(Erase_Header_And_Image(BACKUP_HEADER_ADDRESS, BACKUP_START_ADDR, record.size_bytes) != FLASH_STATUS_OK)
 		return BACKUP_ERASE_FAILED;
@@ -82,12 +87,14 @@ backup_status_t Restore_App_Backup(void)
 
 	const app_header_t record = *Get_Backup_Header();
 
-	if(Erase_Header_And_Image(APP_HEADER_ADDRESS, APP_ADDRESS, record.size_bytes) != FLASH_STATUS_OK)
+	/* The header stays in flash with size 0, so the faulty version is not lost */
+	if(Invalidate_Installed_App() != FLASH_STATUS_OK)
+		return BACKUP_ERASE_FAILED;
+	if(Erase_Flash(APP_ADDRESS, Align_Up_U32(record.size_bytes, FLASH_SECTOR_SIZE_BYTES)) != FLASH_STATUS_OK)
 		return BACKUP_ERASE_FAILED;
 	if(Copy_Flash(BACKUP_START_ADDR, APP_ADDRESS, record.size_bytes) != FLASH_STATUS_OK)
 		return BACKUP_COPY_FAILED;
-	/* Header sector was erased by Erase_Header_And_Image*/
-	if(Write_App_Header(&record) != FLASH_STATUS_OK)
+	if(Commit_Installed_App(record.size_bytes, record.crc32, record.version) != FLASH_STATUS_OK)
 		return BACKUP_HEADER_FAILED;
 
 	return (Validate_App() == APP_VALID) ? BACKUP_OK : BACKUP_VERIFY_FAILED;

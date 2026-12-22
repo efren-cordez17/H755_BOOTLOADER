@@ -149,6 +149,8 @@ Error_Handler();
 
   Run_Bootloader();
 
+
+
 //  Write_Log_Line("Bootloader started");
 //  app_status_t status = Validate_App();
 //  if(status == APP_VALID)

@@ -41,7 +41,7 @@ static ota_status_t Read_And_Check_Prefix(const ota_source_t *source, ota_image_
 
 static ota_status_t Erase_Installed_App(void)
 {
-	if(Erase_App_Header() != FLASH_STATUS_OK)        /* invalidate first */
+	if(Invalidate_Installed_App() != FLASH_STATUS_OK)        /* invalidate first */
 		return OTA_ERASE_FAILED;
 	if(Erase_Flash(APP_ADDRESS, APP_MAX_SIZE_BYTES) != FLASH_STATUS_OK)
 		return OTA_ERASE_FAILED;
@@ -71,19 +71,12 @@ static ota_status_t Copy_Payload_To_Flash(const ota_source_t *source, uint32_t p
 }
 
 
-/* New image is installed and final only after writing the header.
- * The header sector was erased by Erase_Installed_App: write only. */
+/* New image is installed and final only after writing the header. */
 static ota_status_t Commit_Header(const ota_image_prefix_t *prefix)
 {
-	const app_header_t header = {
-			.ota_request_flag = OTA_REQUEST_NONE,
-			.magic_number     = prefix->magic_number,
-			.size_bytes       = prefix->payload_size_bytes,
-			.crc32            = prefix->payload_crc32,
-			.version          = prefix->version,
-	};
+	flash_status_t status = Commit_Installed_App(prefix->payload_size_bytes, prefix->payload_crc32, prefix->version);
 
-	return (Write_App_Header(&header) == FLASH_STATUS_OK) ? OTA_OK : OTA_HEADER_WRITE_FAILED;
+	return (status == FLASH_STATUS_OK) ? OTA_OK : OTA_HEADER_WRITE_FAILED;
 }
 
 ota_status_t Install_Ota_Update(const ota_source_t *source)

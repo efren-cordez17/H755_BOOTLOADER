@@ -163,3 +163,50 @@ flash_status_t Write_Flash(uint32_t address, const void *data, uint32_t size_byt
 	Invalidate_Data_Cache(address, size_bytes);
 	return status;
 }
+
+static void Clear_Ecc_Error(uint32_t bank)
+{
+	if (bank == FLASH_BANK_2)
+		__HAL_FLASH_CLEAR_FLAG_BANK2(FLASH_FLAG_DBECCERR_BANK2);
+	else
+		__HAL_FLASH_CLEAR_FLAG_BANK1(FLASH_FLAG_DBECCERR_BANK1);
+}
+
+static bool Has_Ecc_Error(uint32_t bank)
+{
+	return (bank == FLASH_BANK_2) ? __HAL_FLASH_GET_FLAG_BANK2(FLASH_FLAG_DBECCERR_BANK2)
+	                              : __HAL_FLASH_GET_FLAG_BANK1(FLASH_FLAG_DBECCERR_BANK1);
+}
+
+/* A flash word whose write was cut by a power loss can hold data that ECC
+ * (error-correcting code) cannot repair. Reading it raises a BusFault, and a
+ * BusFault on every boot would brick the board. So: ignore the fault for
+ * this short copy, then ask the flash controller whether the data was good. */
+
+bool Read_Flash_Guarded(uint32_t address, void *destination, uint32_t size_bytes)
+{
+	const volatile uint32_t *source = (const volatile uint32_t *)address;
+	uint32_t *words = (uint32_t *)destination;
+	uint32_t bank = Get_Bank(address);
+	uint32_t saved_faultmask = __get_FAULTMASK();
+	uint32_t saved_ccr = SCB->CCR;
+
+	Clear_Ecc_Error(bank);
+	__set_FAULTMASK(1U);                             /* BFHFNMIGN works only at this priority */
+	SCB->CCR = saved_ccr | SCB_CCR_BFHFNMIGN_Msk;
+	__DSB();
+	__ISB();
+
+	for (uint32_t i = 0U; i < size_bytes / sizeof(uint32_t); i++)
+		words[i] = source[i];
+	__DSB();
+
+	SCB->CCR = saved_ccr;
+	__DSB();
+	__ISB();
+	__set_FAULTMASK(saved_faultmask);
+
+	bool is_good = !Has_Ecc_Error(bank);
+	Clear_Ecc_Error(bank);
+	return is_good;
+}

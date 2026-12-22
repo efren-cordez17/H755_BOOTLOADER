@@ -43,4 +43,7 @@ typedef enum
 } ota_status_t;
 
 ota_status_t Install_Ota_Update(const ota_source_t *source);
+bool         Is_Staged_Image_Valid(void);   /* checks only: erases nothing */
+uint32_t     Get_Staged_Version(void);
+
 #endif /* INC_OTA_UPDATE_H_ */

@@ -17,7 +17,7 @@
 
 /* ---- Bank 1 ---- */
 #define BOOTLOADER_ADDRESS  0x08000000UL  // B1 S0    : 128 KB bootloader
-#define APP_HEADER_ADDRESS  0x08020000UL  // B1 S1    : 32 B (16 B app header + 16 B OTA flag)
+#define APP_HEADER_ADDRESS  0x08020000UL  // B1 S1    : 32 B app header (install flag, magic, size, ...)
 #define APP_ADDRESS         0x08040000UL  // B1 S2-S3 : 256 KB running application
 /* B1 S4-S5 (0x08080000) spare. B1 S6 (0x080C0000) spare.
  * B1 S7 (0x080E0000) ArQ configuration: never erase. */
@@ -41,6 +41,7 @@ typedef struct
 
 /* ---- Bank 2 ---- */
 /* B2 S0-S3 (0x08100000, 512 KB): CM4 area, not used by OTA. */
+#define HEADER_COPY_ADDRESS   0x08140000UL  // B2 S2 : spare copy of the app header, used only after a power cut
 #define BACKUP_HEADER_ADDRESS 0x08160000UL  // B2 S3 : Backup header
 #define BACKUP_START_ADDR     0x08180000UL  // B2 S4-S5 : 256 KB backup image (16 B header + app)
 #define OTA_STORAGE_ADDRESS   0x081C0000UL  // B2 S6-S7 : 256 KB receive area (16 B header + app)

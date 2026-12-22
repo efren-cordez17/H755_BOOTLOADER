@@ -11,7 +11,7 @@
 #include "app_validation.h"
 #include "crc32.h"
 
-static bool Is_Inside_App_Region(uint32_t address)
+bool Is_Inside_App_Region(uint32_t address)
 {
 	return address >= APP_ADDRESS && address < APP_ADDRESS + APP_MAX_SIZE_BYTES;
 }
@@ -42,11 +42,11 @@ app_status_t Validate_App(void)
 	if(header->magic_number != APP_MAGIC_NUMBER)
 		return APP_INVALID_MAGIC;
 
-	if(!Is_Inside_App_Region(Read_Reset_Handler_Address()))
-		return APP_INVALID_RESET_HANDLER;
-
 	if(!Is_Size_Valid(header->size_bytes))
 		return APP_INVALID_SIZE;
+
+	if(!Is_Inside_App_Region(Read_Reset_Handler_Address()))
+		return APP_INVALID_RESET_HANDLER;
 
 	if(Compute_Installed_App_Crc32(header->size_bytes) != header->crc32)
 		return APP_INVALID_CRC;

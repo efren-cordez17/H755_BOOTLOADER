@@ -8,6 +8,7 @@
 #ifndef INC_APP_BACKUP_H_
 #define INC_APP_BACKUP_H_
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef enum
 {
@@ -21,6 +22,7 @@ typedef enum
 } backup_status_t;
 
 bool Is_Backup_Valid(void);
+uint32_t Get_Backup_Version(void);
 backup_status_t Backup_Current_App(void);		/*bank 1 app -> bank 2 S4-S5*/
 backup_status_t Restore_App_Backup(void);		/*bank 2 S4-S5 -> bank 1 app*/
 
